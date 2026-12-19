@@ -1,1 +1,35 @@
-[]
+[
+  {
+    "timestamp": "2026-12-19T06:31:05.650037+00:00",
+    "commit": "2193982",
+    "commit_full": "219398204bbf034798ad7e0209b4a52120c359cf",
+    "compiler_version": "DMD64 D Compiler v2.114.0",
+    "compiler_binary_size_bytes": 9596480,
+    "primary_benchmark": "hello.d",
+    "compile_time_ms": 200.97,
+    "compile_time_stdev_ms": 2.21,
+    "binary_size_bytes": 1058672,
+    "benchmarks": {
+      "hello.d": {
+        "source": "benchmarks/hello.d",
+        "runs": 5,
+        "warmup": 1,
+        "compile_time_ms": 200.97,
+        "compile_time_min_ms": 198.42,
+        "compile_time_max_ms": 203.48,
+        "compile_time_stdev_ms": 2.21,
+        "binary_size_bytes": 1058672
+      },
+      "templates.d": {
+        "source": "benchmarks/templates.d",
+        "runs": 5,
+        "warmup": 1,
+        "compile_time_ms": 231.71,
+        "compile_time_min_ms": 230.09,
+        "compile_time_max_ms": 232.48,
+        "compile_time_stdev_ms": 0.96,
+        "binary_size_bytes": 1137968
+      }
+    }
+  }
+]
