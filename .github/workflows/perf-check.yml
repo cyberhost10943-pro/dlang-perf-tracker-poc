@@ -1,0 +1,122 @@
+name: Performance Check
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "docs/data.json"
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: perf-check-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install D compiler (DMD)
+        uses: dlang-community/setup-dlang@v1
+        with:
+          compiler: dmd-latest
+
+      - name: Measure benchmark performance (PR vs baseline)
+        if: github.event_name == 'pull_request'
+        run: |
+          python scripts/measure.py \
+            --output result.json \
+            --compare docs/data.json \
+            --markdown-out pr-comment.md
+
+      - name: Post or update PR summary comment
+        # Note: For fork PRs in production, trigger comment posting from a
+        # workflow_run job so GITHUB_TOKEN stays least-privileged on untrusted code.
+        if: >-
+          github.event_name == 'pull_request' &&
+          github.event.pull_request.head.repo.full_name == github.repository
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require("fs");
+            const marker = "<!-- dlang-perf-tracker-poc -->";
+            const summary = fs.readFileSync("pr-comment.md", "utf8");
+            const body = `${marker}\n${summary}`;
+
+            const { data: comments } = await github.rest.issues.listComments({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+            });
+
+            const existing = comments.find(
+              (c) => c.user.type === "Bot" && c.body && c.body.includes(marker)
+            );
+
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: existing.id,
+                body,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                body,
+              });
+            }
+
+      - name: Measure and append to historical data (main)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          python scripts/measure.py \
+            --output result.json \
+            --append docs/data.json \
+            --markdown-out summary.md
+
+      - name: Append summary to workflow run page
+        if: always()
+        run: |
+          if [ -f pr-comment.md ]; then
+            cat pr-comment.md >> "$GITHUB_STEP_SUMMARY"
+          elif [ -f summary.md ]; then
+            cat summary.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Commit updated docs/data.json
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          if git diff --quiet docs/data.json; then
+            echo "No changes to docs/data.json"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/data.json
+          git commit -m "chore(perf): record metrics for ${GITHUB_SHA::7} [skip ci]"
+          git pull --rebase origin main
+          git push origin main
+
+      - name: Upload measurement artifact
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: perf-result-${{ github.sha }}
+          path: result.json
+          if-no-files-found: ignore

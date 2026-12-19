@@ -1,0 +1,20 @@
+# Build outputs & local measurement artifacts
+hello_bin
+hello_bin.exe
+*.o
+*.obj
+*.exe
+result.json
+baseline.json
+pr_result.json
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
