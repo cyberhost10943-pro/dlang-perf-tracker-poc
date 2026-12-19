@@ -2,7 +2,7 @@
 
 A lightweight proof-of-concept for the DLang [**Performance Regression Publisher**](https://dlang.github.io/GSoC/gsoc-2026/perf_reg_test.html#performance-regression-publisher) project. It automates compiling D benchmark programs with DMD in GitHub Actions, posts PR comparison summaries, stores historical metrics in JSON, and plots trends on a zero-cost GitHub Pages dashboard.
 
-> **Live Dashboard:** `https://<your-username>.github.io/dlang-perf-tracker-poc/`  
+> **Live Dashboard:** `https://cyberhost10943-pro.github.io/dlang-perf-tracker-poc/`  
 > *(Enable GitHub Pages in **Settings → Pages → Deploy from a branch → `main` / `/docs`** after pushing.)*
 
 ---
